@@ -2,9 +2,10 @@
 {
     public interface IReaportService
     {
-         Task<LaporanModel> CreateLaporanAsync(LaporanAddDto laporanAddDto);
-         Task<List<LaporanModel>> GetAllLaporanAsync();
-         Task<LaporanModel> GetLaporanByIdAsync(int id);
+         Task<LaporanRead> CreateLaporanAsync(LaporanAddDto laporanAddDto);
+         Task<List<LaporanRead>> GetAllLaporanAsync();
+         Task<LaporanRead?> GetLaporanByIdAsync(int id);
+         Task<bool> UpdateAsync(int id, LaporanAddDto request);
          Task<bool> DeleteLaporanAsync(int id);
     }
 }

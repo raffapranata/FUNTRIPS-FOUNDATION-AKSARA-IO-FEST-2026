@@ -28,6 +28,15 @@ const normalizeNik = (value) => String(value || "").replace(/\D/g, "");
 
 const getApiErrorMessage = (error, fallback) => {
   const data = error?.response?.data;
+  const status = error?.response?.status;
+
+  if (!error?.response) {
+    return "Backend hapus akun belum merespons. Pastikan API .NET sedang berjalan dan endpoint delete-account sudah aktif.";
+  }
+
+  if (status === 404) {
+    return "Endpoint hapus akun belum tersedia di backend. Restart API .NET lalu coba lagi.";
+  }
 
   if (typeof data === "string") return data;
   if (data?.message) return data.message;
@@ -380,7 +389,7 @@ const Navbar = () => {
               <button onClick={handleEditAccount} role="menuitem" type="button">
                 Edit Akun
               </button>
-              <button onClick={handleDeleteAccountClick} role="menuitem" type="button">
+              <button className="profile-danger-button" onClick={handleDeleteAccountClick} role="menuitem" type="button">
                 Hapus Akun
               </button>
               <button onClick={handleLogout} role="menuitem" type="button">
@@ -644,7 +653,7 @@ const Navbar = () => {
                 >
                   Batal
                 </button>
-                <button className="profile-save-button" disabled={!isDeleteConfirmationValid || isDeletingAccount} type="submit">
+                <button className="profile-save-button profile-save-button-danger" disabled={!isDeleteConfirmationValid || isDeletingAccount} type="submit">
                   {isDeletingAccount ? "Menghapus..." : "Hapus Akun"}
                 </button>
               </div>

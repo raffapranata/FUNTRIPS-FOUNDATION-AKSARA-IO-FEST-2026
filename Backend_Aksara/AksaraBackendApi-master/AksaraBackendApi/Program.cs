@@ -1,6 +1,7 @@
 using AksaraBackendApi.Data;
 using Microsoft.EntityFrameworkCore;
 using AksaraBackendApi.Features.AuthManagement;
+using AksaraBackendApi.Features.ReaportManagement;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -26,6 +27,7 @@ builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 
 builder.Services.AddScoped<IAuthService, AuthService>();
+builder.Services.AddScoped<IReaportService, ReportService>();
 
 
 var app = builder.Build();
@@ -42,6 +44,8 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+
+app.UseStaticFiles();
 
 app.UseCors("AllowReactApp");
 

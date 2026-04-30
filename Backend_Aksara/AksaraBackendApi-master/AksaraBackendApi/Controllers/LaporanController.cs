@@ -1,6 +1,4 @@
-﻿using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore.SqlServer.Query.Internal;
+﻿using Microsoft.AspNetCore.Mvc;
 using AksaraBackendApi.Features.ReaportManagement;
 
 namespace AksaraBackendApi.Controllers
@@ -16,7 +14,7 @@ namespace AksaraBackendApi.Controllers
         }
 
         [HttpPost("laporanAdd")]
-        public async Task<IActionResult> GenerateLaporan([FromBody] LaporanAddDto laporanDto)
+        public async Task<IActionResult> GenerateLaporan([FromForm] LaporanAddDto laporanDto)
         {
             try
             {
@@ -47,6 +45,10 @@ namespace AksaraBackendApi.Controllers
             try
             {
                 var result = await _reaportService.GetLaporanByIdAsync(id);
+                if (result == null)
+                {
+                    return NotFound(new { message = "Laporan tidak ditemukan." });
+                }
                 return Ok(result);
             }
             catch (Exception ex)
@@ -54,6 +56,26 @@ namespace AksaraBackendApi.Controllers
                 return BadRequest(ex.Message);
             }
         }
+
+        [HttpPut("{id}")]
+        public async Task<IActionResult> UpdateLaporan(int id, [FromBody] LaporanAddDto request)
+        {
+            try
+            {
+                var result = await _reaportService.UpdateAsync(id, request);
+                if (!result)
+                {
+                    return NotFound(new { message = "Laporan tidak ditemukan." });
+                }
+
+                return Ok(new { message = "Laporan berhasil diperbarui." });
+            }
+            catch (Exception ex)
+            {
+                return BadRequest(new { message = ex.Message });
+            }
+        }
+
         [HttpDelete("{id}")]
         public async Task<IActionResult> DeleteLaporan(int id)
         {
@@ -62,16 +84,16 @@ namespace AksaraBackendApi.Controllers
                 var result = await _reaportService.DeleteLaporanAsync(id);
                 if (result)
                 {
-                    return Ok("Laporan berhasil dihapus.");
+                    return Ok(new { message = "Laporan berhasil dihapus." });
                 }
                 else
                 {
-                    return NotFound("Laporan tidak ditemukan.");
+                    return NotFound(new { message = "Laporan tidak ditemukan." });
                 }
             }
             catch (Exception ex)
             {
-                return BadRequest(ex.Message);
+                return BadRequest(new { message = ex.Message });
             }
         }
     }

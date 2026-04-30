@@ -1,19 +1,50 @@
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { MapContainer, Marker, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import Sidebar from "../../components/Sidebar";
 import Navbar from "../../components/Navbar";
+import { createLaporan } from "../../services/laporanService";
 
 const DEFAULT_CENTER = {
   lat: -6.2,
   lng: 106.816666,
 };
 
-const currentUser = {
-  nama_lengkap: "Andi Pratama",
-  kategori: "Warga",
-  wilayah: "Jakarta Selatan",
+const getStoredUser = () => {
+  try {
+    return JSON.parse(localStorage.getItem("aksara_user") || "{}");
+  } catch {
+    return {};
+  }
+};
+
+const getCurrentUser = () => {
+  const storedUser = getStoredUser();
+
+  return {
+    idWarga: storedUser.idWarga || storedUser.id || 1,
+    nama_lengkap: storedUser.nama_lengkap || storedUser.namaLengkap || "Andi Pratama",
+    kategori: "Warga",
+    wilayah: storedUser.wilayah || "",
+  };
+};
+
+const getApiErrorMessage = (error, fallback) => {
+  const data = error?.response?.data;
+
+  if (typeof data === "string") {
+    if (data.includes("Invalid column name")) return fallback;
+    if (data.includes("System.InvalidOperationException")) return fallback;
+    if (data.includes("<!DOCTYPE html")) return fallback;
+    return data;
+  }
+
+  if (data?.message) return data.message;
+  if (data?.title) return data.title;
+
+  return fallback;
 };
 
 const categories = [
@@ -306,6 +337,8 @@ const LocationPicker = ({ coordinates, onChangeCoordinates, onChangeLocation, va
 };
 
 const BuatLaporanUser = () => {
+  const navigate = useNavigate();
+  const currentUser = getCurrentUser();
   const initialDateTime = getCurrentDateTimeLocal();
   const [formData, setFormData] = useState({
     idLapor: generateReportCode(new Date(initialDateTime)),
@@ -323,6 +356,8 @@ const BuatLaporanUser = () => {
   });
   const [errors, setErrors] = useState({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const photoUrlsRef = useRef([]);
 
   useEffect(() => {
@@ -333,6 +368,9 @@ const BuatLaporanUser = () => {
 
   const handleInputChange = (event) => {
     const { name, type, checked, value } = event.target;
+
+    setErrorMessage("");
+    setSuccessMessage("");
 
     setFormData((currentData) => ({
       ...currentData,
@@ -436,6 +474,10 @@ const BuatLaporanUser = () => {
       nextErrors.koordinat_laporan = "Tentukan titik lokasi laporan di peta.";
     }
 
+    if (!formData.get_wilayah_warga.trim()) {
+      nextErrors.get_wilayah_warga = "Wilayah akun belum tersedia. Silakan lengkapi profil terlebih dahulu.";
+    }
+
     if (formData.foto_bukti_laporan.length === 0) {
       nextErrors.foto_bukti_laporan = "Minimal 1 foto bukti laporan wajib diunggah.";
     }
@@ -445,9 +487,10 @@ const BuatLaporanUser = () => {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleSubmit = (event) => {
+  const handleSubmit = async (event) => {
     event.preventDefault();
     setSuccessMessage("");
+    setErrorMessage("");
 
     if (!validateForm()) {
       return;
@@ -465,12 +508,43 @@ const BuatLaporanUser = () => {
 
     console.log("Data Buat_Laporan", reportPayload);
     console.log("Akses laporan user saat ini", canViewReport(reportPayload, currentUser));
-    setSuccessMessage("Laporan berhasil disiapkan. Data siap dikirim ke sistem.");
+
+    setIsSubmitting(true);
+
+    try {
+      const payload = new FormData();
+
+      payload.append("kodeLaporan", formData.idLapor);
+      payload.append("kategoriMasalah", formData.kategori_masalah);
+      payload.append("deskripsiMasalah", formData.deskripsi);
+      payload.append("lokasiMasalah", formData.lokasi);
+      payload.append("tanggalLaporan", formData.hari_tanggal);
+      payload.append("idWargaId", String(currentUser.idWarga || 1));
+      payload.append("wilayahWarga", currentUser.wilayah);
+      payload.append("latitude", String(formData.koordinat_laporan.lat));
+      payload.append("longitude", String(formData.koordinat_laporan.lng));
+      payload.append("anonim", String(formData.anonim));
+
+      formData.foto_bukti_laporan.forEach((photo) => {
+        payload.append("fotoBukti", photo.file);
+      });
+
+      await createLaporan(payload);
+
+      setSuccessMessage("Laporan berhasil dikirim. Anda akan diarahkan ke daftar laporan.");
+      window.setTimeout(() => {
+        navigate("/user/laporan");
+      }, 1200);
+    } catch (error) {
+      console.error(error);
+      setErrorMessage(getApiErrorMessage(error, "Gagal mengirim laporan. Coba lagi."));
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleCancel = () => {
-    console.log("Batal membuat laporan");
-    window.location.href = "/user/laporan";
+    navigate("/user/laporan");
   };
 
   const coordinatePreview =
@@ -591,6 +665,9 @@ const BuatLaporanUser = () => {
                   Wilayah ini diambil dari data profil Anda dan digunakan untuk
                   membatasi akses laporan berdasarkan wilayah.
                 </small>
+                {errors.get_wilayah_warga && (
+                  <small className="form-error-text">{errors.get_wilayah_warga}</small>
+                )}
               </div>
 
               <label className="anonim-toggle">
@@ -650,15 +727,27 @@ const BuatLaporanUser = () => {
                 )}
               </div>
 
+              {errorMessage && (
+                <p className="laporan-error-alert" role="alert">
+                  {errorMessage}
+                </p>
+              )}
+
+              {!formData.get_wilayah_warga && (
+                <p className="laporan-error-alert" role="alert">
+                  Wilayah akun belum tersedia. Silakan lengkapi profil terlebih dahulu.
+                </p>
+              )}
+
               {successMessage && (
-                <p className="form-success-message" role="status">
+                <p className="laporan-success-alert" role="status">
                   {successMessage}
                 </p>
               )}
 
               <div className="form-actions">
-                <button className="form-submit-button" type="submit">
-                  Kirim Laporan
+                <button className="form-submit-button" disabled={isSubmitting} type="submit">
+                  {isSubmitting ? "Mengirim..." : "Kirim Laporan"}
                 </button>
                 <button
                   className="form-cancel-button"

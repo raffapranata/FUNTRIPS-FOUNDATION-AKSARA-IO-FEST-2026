@@ -113,6 +113,9 @@ namespace AksaraBackendApi.Migrations
 
             modelBuilder.Entity("AksaraBackendApi.Features.ReaportManagement.LaporanModel", b =>
                 {
+                    b.Property<bool>("Anonim")
+                        .HasColumnType("bit");
+
                     b.Property<int>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
@@ -124,22 +127,39 @@ namespace AksaraBackendApi.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("FotoLaporan")
-                        .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<int>("IdWargaId")
                         .HasColumnType("int");
 
+                    b.Property<string>("KodeLaporan")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<string>("KategoriMasalah")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
+
+                    b.Property<double?>("Latitude")
+                        .HasColumnType("float");
 
                     b.Property<string>("LokasiMasalah")
                         .IsRequired()
                         .HasColumnType("nvarchar(max)");
 
+                    b.Property<double?>("Longitude")
+                        .HasColumnType("float");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
                     b.Property<DateTime>("TanggalLaporan")
                         .HasColumnType("datetime2");
+
+                    b.Property<string>("WilayahWarga")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
 
                     b.HasKey("Id");
 
